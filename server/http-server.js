@@ -8,7 +8,9 @@ const counts = {
 };
 
 function sendEvent(event, data) {
-    process.send({event, data})
+    if (typeof process.send === 'function') {
+        process.send({event, data})
+    }
 }
 
 const server = http.createServer();
@@ -18,24 +20,29 @@ server.listen(3002, function() {
 });
 
 server.on('request', function(req, res) {
-    const urls = req.url.split('?');
+    const path = req.url.split('?')[0];
 
-    switch(urls[0]) {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+
+    switch(path) {
         case '/message': 
             counts.message++;
             sendEvent('MessageCount', {count: counts.message});
             break;
         case '/like':
             counts.like++;
-           sendEvent('LikeCount', {count: counts.like});
+            sendEvent('LikeCount', {count: counts.like});
             break;
         case '/collect':
             counts.collect++;
             sendEvent('CollectCount', {count: counts.collect});
             break;
+        default:
+            res.statusCode = 404;
+            res.end('not found');
+            return;
     }
 
-    res.setHeader('Content-Type', 'application/text');
-    res.statusCode=200;
+    res.statusCode = 200;
     res.end('success');
 });
